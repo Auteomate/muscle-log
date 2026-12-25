@@ -1,14 +1,17 @@
 import { defineConfig } from '@playwright/test';
 
+// GitHub's machines draw the 3D body in software several times slower than a laptop, so give them longer.
+const slow = Boolean(process.env.CI);
+
 export default defineConfig({
   testDir: 'tests/e2e',
-  timeout: 20_000,
-  expect: { timeout: 4_000 },
+  timeout: slow ? 90_000 : 20_000,
+  expect: { timeout: slow ? 20_000 : 4_000 },
   fullyParallel: true,
-  workers: 3,
+  workers: slow ? 2 : 3,
   reporter: 'line',
   use: {
-    actionTimeout: 4_000,
+    actionTimeout: slow ? 20_000 : 4_000,
     baseURL: 'http://localhost:4173/muscle-log/',
     channel: 'chrome',
     viewport: { width: 393, height: 851 },
