@@ -13,6 +13,8 @@ export default defineConfig({
     channel: 'chrome',
     viewport: { width: 393, height: 851 },
     timezoneId: 'Asia/Singapore',
+    // Saved files would get in the way of tests that slow down or break a download. offline.spec.ts turns this back on.
+    serviceWorkers: 'block',
     hasTouch: true,
     isMobile: true,
     // Software 3D, so the Glass body can be tested on machines without a graphics card.
