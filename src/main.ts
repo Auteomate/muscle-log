@@ -1,1 +1,19 @@
-document.title = 'Muscle log';
+import './ui/styles.css';
+import { openStore } from './data/store';
+import { createApp } from './ui/app';
+import { createHome } from './ui/home';
+
+const root = document.querySelector<HTMLElement>('#app')!;
+
+async function start() {
+  const app = await createApp(await openStore(), () => {});
+  root.replaceChildren(createHome(app));
+}
+
+start().catch((error) => {
+  console.error(error);
+  const message = document.createElement('p');
+  message.className = 'broken';
+  message.textContent = "Muscle log can't open its saved workouts on this phone. Close the app and open it again. If you're in a private window, use a normal one.";
+  root.replaceChildren(message);
+});
