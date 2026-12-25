@@ -136,3 +136,9 @@ textarea { padding: 11px 12px; resize: none; field-sizing: content; display: blo
 .muscle-sheet p { font-size: 14px; }
 .muscle-sheet li + li { border-top: 1px solid var(--line); }
 .show-all { width: 100%; margin: 8px 0; }
+
+.glass, .glass canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.turn { right: 12px; }
+.body-hint { position: absolute; left: 16px; bottom: 12px; font-size: 15px; line-height: 1.3; pointer-events: none; }
+.body-status { position: absolute; inset: 6px 16px auto; text-align: center; font-size: 14px; pointer-events: none; }
+.log .body-hint { display: none; }

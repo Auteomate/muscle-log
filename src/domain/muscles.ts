@@ -88,3 +88,17 @@ export function expand(muscles: Muscles): Map<Region, number> {
 export function regionLabel(r: Region): string {
   return LABELS[r] ?? r[0].toUpperCase() + r.slice(1).replace(/-/g, ' ');
 }
+
+/** Muscles that show best from behind. */
+const BEHIND = new Set<Region>([
+  'rear-deltoid', 'upper-trapezius', 'middle-trapezius', 'lower-trapezius', 'latissimus-dorsi', 'infraspinatus', 'teres-minor',
+  'teres-major', 'rhomboids', 'levator-scapulae', 'supraspinatus', 'erector-spinae', 'quadratus-lumborum', 'triceps-long-head',
+  'triceps-lateral-head', 'triceps-medial-head', 'wrist-extensors', 'gluteus-maximus', 'gluteus-medius', 'gluteus-minimus',
+  'deep-hip-rotators', 'biceps-femoris', 'semitendinosus', 'semimembranosus', 'calf-medial-head', 'calf-lateral-head', 'soleus',
+  'popliteus', 'deep-calf', 'achilles-tendon',
+]);
+
+/** The side of the body that shows most of these muscles. */
+export function sideOf(regions: Region[]): 'front' | 'back' {
+  return regions.filter((r) => BEHIND.has(r)).length * 2 > regions.length ? 'back' : 'front';
+}

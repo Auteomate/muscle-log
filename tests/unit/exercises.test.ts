@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
 import flatBody from '../../src/data-gen/flat-body.json';
 import { defaultSetType, makeCatalog, search } from '../../src/domain/exercises';
-import { expand, FLAT_FALLBACK, GROUPS, REGIONS, regionLabel } from '../../src/domain/muscles';
+import { expand, FLAT_FALLBACK, GROUPS, REGIONS, regionLabel, sideOf } from '../../src/domain/muscles';
 
 const c = makeCatalog([], []);
 const FLAT_SHAPES = new Set([...flatBody.front.regions, ...flatBody.back.regions].map((r) => r.id));
@@ -71,3 +71,9 @@ test('a correction replaces the muscles, an added exercise joins the list', () =
   const mine = { id: 'custom:1', name: 'Band press', kind: 'strength' as const, equipment: null, muscles: { 'mid-chest': 1 } };
   expect(makeCatalog([mine], []).get('custom:1')).toEqual(mine);
 });
+
+test.each([
+  ['Pullups', 'back'], ['Seated_Cable_Rows', 'back'], ['Triceps_Pushdown', 'back'], ['Barbell_Deadlift', 'back'],
+  ['Barbell_Squat', 'front'], ['Dumbbell_Bench_Press', 'front'], ['Side_Lateral_Raise', 'front'],
+])('%s shows best from the %s', (id, side) =>
+  expect(sideOf(Object.entries(c.get(id)!.muscles).filter(([, s]) => s === 1).map(([r]) => r))).toBe(side));

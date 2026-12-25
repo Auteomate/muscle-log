@@ -18,5 +18,5 @@ export default defineConfig({
     // Software 3D, so the Glass body can be tested on machines without a graphics card.
     launchOptions: { args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] },
   },
-  webServer: { command: 'node node_modules/vite/bin/vite.js preview --port 4173 --strictPort', url: 'http://localhost:4173/muscle-log/', reuseExistingServer: false },
+  webServer: { command: 'node node_modules/vite/bin/vite.js preview --port 4173 --strictPort --bypass-lock', url: 'http://localhost:4173/muscle-log/', reuseExistingServer: false },
 });

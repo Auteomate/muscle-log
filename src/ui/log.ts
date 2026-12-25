@@ -3,6 +3,7 @@ import { agoLabel, liveDay, longDate } from '../domain/dates';
 import { defaultSetType } from '../domain/exercises';
 import { lightWorkout } from '../domain/lighting';
 import { describeSet, lastLiveSet, lastTime, nextSet, type SetAmounts, summarise } from '../domain/logging';
+import { expand, sideOf } from '../domain/muscles';
 import type { DayKey, Entry, SetEntry, SetType, Workout } from '../domain/types';
 import type { App } from './app';
 import { createBodyPane } from './body-pane';
@@ -18,6 +19,7 @@ export function openLog(app: App, root: HTMLElement, startDay: DayKey, startExer
   /** The type chosen on this screen, until a set is saved with it. */
   let chosenType: SetType | null = null;
   let editing: number | null = null;
+  let faced: string | null = null;
   let note: HTMLTextAreaElement | null = null;
 
   const currentLiveDay = () => liveDay(Date.now(), lastLiveSet(app.data.workouts));
@@ -191,7 +193,16 @@ export function openLog(app: App, root: HTMLElement, startDay: DayKey, startExer
     paint();
   }
 
+  /** Turns the 3D body to where the chosen exercise's main muscles are. */
+  function face() {
+    if (exerciseId === faced) return;
+    faced = exerciseId;
+    const e = exerciseId && app.catalog.get(exerciseId);
+    if (e) body.face(sideOf([...expand(e.muscles)].filter(([, strength]) => strength >= 1).map(([r]) => r)));
+  }
+
   function paint() {
+    face();
     const stretching = exerciseId !== null && app.catalog.get(exerciseId)?.kind === 'stretch';
     const mode = stretching ? 'stretched' : 'trained';
     body.paint(lightWorkout(app.workout(day), mode, app.catalog), mode);
