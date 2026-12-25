@@ -1,17 +1,20 @@
 import { IDBFactory } from 'fake-indexeddb';
 import 'fake-indexeddb/auto';
 import { beforeEach, expect, test } from 'vitest';
-import { openStore, type Snapshot } from '../../src/data/store';
+import { openStore, type Snapshot, type Store } from '../../src/data/store';
+import type { Workout } from '../../src/domain/types';
 import { w } from './build';
 
 beforeEach(() => { globalThis.indexedDB = new IDBFactory(); });
+
+const put = (store: Store, workout: Workout) => store.editWorkout(workout.day, () => workout);
 
 const custom = { id: 'custom:1', name: 'Band press', kind: 'strength' as const, equipment: null, muscles: { 'mid-chest': 1 } };
 const correction = { exerciseId: 'Pullups', muscles: { 'rear-deltoid': 1 } };
 
 test('saved workouts survive reopening', async () => {
   const store = await openStore();
-  await store.putWorkout(w('2026-12-25', 'Pullups'));
+  await put(store, w('2026-12-25', 'Pullups'));
   await store.putCustom(custom);
   await store.putCorrection(correction);
   const again = await (await openStore()).load();
@@ -22,14 +25,14 @@ test('saved workouts survive reopening', async () => {
 
 test('workouts load newest first', async () => {
   const store = await openStore();
-  for (const day of ['2026-12-22', '2026-12-25', '2026-12-24']) await store.putWorkout(w(day, 'Pullups'));
+  for (const day of ['2026-12-22', '2026-12-25', '2026-12-24']) await put(store, w(day, 'Pullups'));
   expect((await store.load()).workouts.map((x) => x.day)).toEqual(['2026-12-25', '2026-12-24', '2026-12-22']);
 });
 
 test('saving a day with no entries removes it', async () => {
   const store = await openStore();
-  await store.putWorkout(w('2026-12-25', 'Pullups'));
-  await store.putWorkout(w('2026-12-25'));
+  await put(store, w('2026-12-25', 'Pullups'));
+  await put(store, w('2026-12-25'));
   expect((await store.load()).workouts).toEqual([]);
 });
 
@@ -42,7 +45,7 @@ test('settings default to glass and no backup, and are remembered', async () => 
 
 test('replaceAll swaps everything but the settings', async () => {
   const store = await openStore();
-  await store.putWorkout(w('2026-12-25', 'Pullups'));
+  await put(store, w('2026-12-25', 'Pullups'));
   await store.putCustom(custom);
   await store.putSettings({ look: 'flat', lastBackupAt: 5 });
   const next: Snapshot = { workouts: [w('2026-12-20', 'Plank')], custom: [], corrections: [correction] };
@@ -52,8 +55,24 @@ test('replaceAll swaps everything but the settings', async () => {
 
 test('replaceAll that fails halfway keeps the old data', async () => {
   const store = await openStore();
-  await store.putWorkout(w('2026-12-25', 'Pullups'));
+  await put(store, w('2026-12-25', 'Pullups'));
   const unstorable = { ...w('2026-12-19', 'Plank'), extra: () => 1 };
   await expect(store.replaceAll({ workouts: [w('2026-12-20', 'Plank'), unstorable], custom: [], corrections: [] })).rejects.toThrow();
+  expect((await store.load()).workouts).toEqual([w('2026-12-25', 'Pullups')]);
+});
+
+test('an edit applies to what is stored, not to what this page last saw', async () => {
+  const [one, two] = [await openStore(), await openStore()];
+  await put(one, w('2026-12-25', 'Pullups'));
+  const saved = await two.editWorkout('2026-12-25', (x) => ({ ...x, entries: [...x.entries, ...w('2026-12-25', 'Plank').entries] }));
+  expect(saved.entries.map((e) => e.exerciseId)).toEqual(['Pullups', 'Plank']);
+  expect((await one.load()).workouts).toEqual([saved]);
+});
+
+test('an edit that fails keeps the old workout', async () => {
+  const store = await openStore();
+  await put(store, w('2026-12-25', 'Pullups'));
+  await expect(store.editWorkout('2026-12-25', () => { throw new Error('no'); })).rejects.toThrow('no');
+  await expect(store.editWorkout('2026-12-25', (x) => ({ ...x, extra: () => 1 }))).rejects.toThrow();
   expect((await store.load()).workouts).toEqual([w('2026-12-25', 'Pullups')]);
 });

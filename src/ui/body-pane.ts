@@ -24,6 +24,8 @@ const NOT_LOADED = "The 3D body didn't load, so you're seeing Flat.";
 let glass: Promise<GlassView> | null = null;
 /** Set once 3D has failed in a way that won't change until the app is opened again. */
 let broken = false;
+let lostAt = 0;
+const LOST_AGAIN_MS = 60_000;
 
 /** The panes on screen. The last one, on top, has the 3D body. */
 const panes: { takeGlass(): void }[] = [];
@@ -89,9 +91,14 @@ export function createBodyPane(o: { onTap?(r: Region): void; onSwipe?(dir: 'olde
       mine = loaded;
       mine.on.turned = refresh;
       mine.on.lost = () => {
-        broken = true;
         loaded.destroy();
-        useFlat(CANT_SHOW);
+        glass = null;
+        mine = null;
+        // Losing it once can be bad luck, so start again. Twice in a row means this phone can't keep it.
+        broken = Date.now() - lostAt < LOST_AGAIN_MS;
+        lostAt = Date.now();
+        refresh();
+        void useGlass();
       };
       el.prepend(mine.el);
       if (facing) mine.showSide(facing);

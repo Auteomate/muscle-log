@@ -14,7 +14,7 @@ export default defineConfig({
       injectRegister: 'script-defer',
       includeManifestIcons: false, // the pattern below already saves them
       workbox: {
-        globPatterns: ['**/*.{js,css,html,json,bin,png,woff2}'],
+        globPatterns: ['**/*.{js,css,html,json,bin,png,txt,woff2}'],
         maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,
       },
       manifest: {

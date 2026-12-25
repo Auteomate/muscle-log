@@ -96,3 +96,15 @@ export function describeSet(s: SetEntry): string {
   if (s.seconds !== undefined) return duration(s.seconds) + (kg && ` with ${kg}`);
   return kg ? `${kg} × ${s.reps}` : `${s.reps} rep${s.reps === 1 ? '' : 's'}`;
 }
+
+export type NewEntry = Pick<Entry, 'exerciseId' | 'name' | 'type'>;
+
+/** Changes one exercise's entry in a workout, adding it if it isn't there. An entry with no sets and no note is dropped. */
+export function editEntry(w: Workout, to: NewEntry, change: (e: Entry) => Entry): Workout {
+  const old = w.entries.find((e) => e.exerciseId === to.exerciseId);
+  const { exerciseId, name, type } = to;
+  const next = change(old ?? { id: crypto.randomUUID(), exerciseId, name, type, sets: [], note: '' });
+  const keep = next.sets.length > 0 || next.note !== '';
+  if (!old) return keep ? { ...w, entries: [...w.entries, next] } : w;
+  return { ...w, entries: w.entries.flatMap((e) => (e !== old ? [e] : keep ? [next] : [])) };
+}

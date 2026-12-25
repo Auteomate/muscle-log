@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { bench, day, entry, expect, hamstrings, pullups, seed, sets, test } from './helpers';
+import { bench, day, entry, expect, fillStorage, freeStorage, hamstrings, pullups, seed, sets, test } from './helpers';
 
 const lit = (r: string, part = 'main') => `.log [data-region="${r}"][data-part="${part}"]`;
 const logButton = (page: Page) => page.getByRole('button', { name: 'Log a workout' });
@@ -55,14 +55,7 @@ test('an unfinished set is not saved', async ({ page }) => {
 
 test('storage failure', async ({ page }) => {
   await seed(page);
-  await page.evaluate(() => {
-    const put = IDBObjectStore.prototype.put;
-    (window as any).full = true;
-    IDBObjectStore.prototype.put = function (...a: Parameters<typeof put>) {
-      if ((window as any).full) throw new DOMException('Storage is full', 'QuotaExceededError');
-      return put.apply(this, a);
-    };
-  });
+  await fillStorage(page);
   await logButton(page).click();
   await pick(page, 'dumbbell bench press', 'Dumbbell Bench Press');
   await weight(page).fill('30');
@@ -72,7 +65,7 @@ test('storage failure', async ({ page }) => {
   await expect(weight(page)).toHaveValue('30');
   await expect(reps(page)).toHaveValue('7');
   await expect(page.locator(lit('mid-chest'))).toHaveCount(0);
-  await page.evaluate(() => { (window as any).full = false; });
+  await freeStorage(page);
   await page.getByRole('button', { name: 'Try again' }).click();
   await expect(page.locator('.saved-set')).toContainText('30 kg × 7');
 });
@@ -194,6 +187,142 @@ test('notes are kept, even when the screen closes straight after typing', async 
   await page.reload();
   await logButton(page).click();
   await expect(page.getByLabel('Note', { exact: true })).toHaveValue('All fine');
+});
+
+const noteBox = (page: Page) => page.getByLabel('Note', { exact: true });
+/** The note as it is really stored. */
+const storedNotes = (page: Page) => page.evaluate(async () => {
+  const db = await new Promise<IDBDatabase>((ok) => { const r = indexedDB.open('muscle-log'); r.onsuccess = () => ok(r.result); });
+  const all = await new Promise<any[]>((ok) => { const r = db.transaction('workouts').objectStore('workouts').getAll(); r.onsuccess = () => ok(r.result); });
+  db.close();
+  return all.flatMap((w) => w.entries.map((e: any) => e.note));
+});
+
+test('a note survives tapping straight from it to something that redraws the card', async ({ page }) => {
+  await seed(page, { workouts: [day('2026-12-25', bench())] });
+  await logButton(page).click();
+  await noteBox(page).fill('Left shoulder clicked');
+  await page.getByRole('button', { name: 'Reps', exact: true }).tap();
+  await expect(noteBox(page)).toHaveValue('Left shoulder clicked');
+  await reps(page).fill('8');
+  await save(page).tap();
+  await expect(page.locator('.saved-set')).toHaveCount(5);
+  expect(await storedNotes(page)).toEqual(['Left shoulder clicked']);
+  await noteBox(page).fill('Fine again');
+  await page.locator('.saved-set').first().tap();
+  await expect(noteBox(page)).toHaveValue('Fine again');
+  await page.getByRole('button', { name: 'Done' }).tap();
+  await expect(page.locator('.log')).toHaveCount(0);
+  expect(await storedNotes(page)).toEqual(['Fine again']);
+});
+
+test("a note that can't be saved is kept, and says so", async ({ page }) => {
+  await seed(page, { workouts: [day('2026-12-25', pullups(), bench())] });
+  await fillStorage(page);
+  await logButton(page).click();
+  await noteBox(page).fill('Left shoulder clicked');
+  await page.locator('.log').getByRole('button', { name: /^Pullups/ }).tap(); // another exercise
+  await expect(noteBox(page)).toHaveValue('');
+  await expect(page.locator('.note-message')).toHaveText('');
+  await page.locator('.log').getByRole('button', { name: /^Dumbbell Bench Press/ }).tap();
+  await expect(noteBox(page)).toHaveValue('Left shoulder clicked');
+  await expect(page.locator('.note-message')).toContainText('Note not saved. Your phone may be out of space.');
+  await page.getByRole('button', { name: 'Done' }).tap();
+  const unsaved = page.locator('.home').getByRole('button', { name: /^Note not saved/ });
+  await expect(unsaved).toContainText('Dumbbell Bench Press');
+  await unsaved.tap();
+  await expect(noteBox(page)).toHaveValue('Left shoulder clicked');
+  await freeStorage(page);
+  await page.locator('.note-message').getByRole('button', { name: 'Try again' }).tap();
+  await expect(page.locator('.note-message')).toHaveText('');
+  expect(await storedNotes(page)).toEqual(['', 'Left shoulder clicked']);
+  await page.getByRole('button', { name: 'Done' }).tap();
+  await expect(unsaved).toHaveCount(0);
+});
+
+test("a deletion that can't be saved says so and changes nothing", async ({ page }) => {
+  await seed(page, { workouts: [day('2026-12-25', bench())] });
+  await logButton(page).click();
+  await fillStorage(page);
+  await page.locator('.saved-set').first().click();
+  await page.getByRole('button', { name: 'Delete set' }).click();
+  await expect(page.locator('.edit-set')).toContainText('Not deleted. Try again.');
+  await page.getByRole('button', { name: 'Cancel' }).click();
+  await page.getByRole('button', { name: 'Delete exercise' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Delete' }).click();
+  await expect(page.locator('.delete-message')).toHaveText('Not deleted. Try again.');
+  await expect(page.locator('.saved-set')).toHaveCount(4);
+  await freeStorage(page);
+  await noteBox(page).fill('Still here');
+  await noteBox(page).blur();
+  await expect.poll(() => storedNotes(page)).toEqual(['Still here']);
+});
+
+test('deleting the only set asks first, because the exercise goes too', async ({ page }) => {
+  await seed(page, { workouts: [day('2026-12-25', bench(1))] });
+  await logButton(page).click();
+  await page.locator('.saved-set').click();
+  await page.getByRole('button', { name: 'Delete set' }).click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog).toContainText('Dumbbell Bench Press');
+  await dialog.getByRole('button', { name: 'Cancel' }).click();
+  expect(await storedNotes(page)).toHaveLength(1);
+  await page.getByRole('button', { name: 'Delete set' }).click();
+  await dialog.getByRole('button', { name: 'Delete' }).click();
+  await expect.poll(() => storedNotes(page)).toHaveLength(0);
+});
+
+test('logging left open overnight moves on to the new day', async ({ page }) => {
+  await seed(page, { workouts: [day('2026-12-25', bench())] });
+  await logButton(page).click();
+  await noteBox(page).fill('Slept badly');
+  await weight(page).fill('26');
+  await page.clock.setFixedTime(new Date('2026-12-26T08:00:00+08:00'));
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+  await expect(page.locator('.saved-set')).toHaveCount(0);
+  await expect(page.locator('.log-date')).toHaveText('Today');
+  await expect(page.locator('.last-time')).toContainText('Last time, yesterday');
+  await expect(page.getByRole('button', { name: 'Save set 1' })).toBeVisible();
+  await expect(weight(page)).toHaveValue('26'); // typed but not saved yet
+  await expect(noteBox(page)).toHaveValue('');
+  expect(await storedNotes(page)).toEqual(['Slept badly']);
+});
+
+test('trying again the next day leaves the note with its own workout', async ({ page }) => {
+  await seed(page, { workouts: [day('2026-12-25', bench())] });
+  await logButton(page).click();
+  await noteBox(page).fill('Yesterday note');
+  await noteBox(page).blur();
+  await expect.poll(() => storedNotes(page)).toEqual(['Yesterday note']);
+  await fillStorage(page);
+  await page.clock.setFixedTime(new Date('2026-12-26T18:00:00+08:00'));
+  await save(page).click();
+  await expect(page.getByRole('alert')).toContainText('Not saved');
+  await freeStorage(page);
+  await page.getByRole('button', { name: 'Try again' }).first().click();
+  await expect(page.locator('.saved-set')).toHaveCount(1);
+  expect(await storedNotes(page)).toEqual(['Yesterday note', '']);
+});
+
+test('two open copies of the app keep each other\'s sets', async ({ page, context }) => {
+  await seed(page, { workouts: [day('2026-12-25', bench())] });
+  const tab = await context.newPage();
+  await tab.clock.install({ time: new Date('2026-12-25T10:00:00+08:00') });
+  await tab.goto(page.url());
+  await logButton(tab).click();
+  await logButton(page).click();
+  await page.getByRole('button', { name: 'Add another exercise' }).click();
+  await pick(page, 'pullups', 'Pullups');
+  await reps(page).fill('8');
+  await save(page).click();
+  await expect(tab.locator('.others')).toContainText('Pullups');
+  await save(tab).click();
+  await expect(tab.locator('.saved-set')).toHaveCount(5);
+  await expect(page.locator('.others')).toContainText('5 × 10');
+  await page.reload();
+  await logButton(page).click();
+  await expect(page.locator('.log')).toContainText('Pullups');
+  await expect(page.locator('.log')).toContainText('5 × 10');
 });
 
 test('back button', async ({ page }) => {

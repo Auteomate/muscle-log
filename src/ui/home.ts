@@ -65,6 +65,11 @@ export function createHome(app: App, root: HTMLElement): HTMLElement {
     h('button', { type: 'button', class: 'session-row', onclick: () => app.open({ log: day, exerciseId: e.exerciseId }) },
       h('span', {}, app.catalog.get(e.exerciseId)?.name ?? e.name), h('span', { class: 'soft' }, summarise(e))))));
 
+  /** Notes that couldn't be stored. Opening one shows what was typed. */
+  const unsavedNotes = () => app.notes.failed().map((d) =>
+    h('button', { type: 'button', class: 'session-row unsaved', onclick: () => app.open({ log: d.day, exerciseId: d.exerciseId }) },
+      h('span', {}, 'Note not saved'), h('span', {}, d.name)));
+
   function weekContent(): (HTMLElement | string)[] {
     if (!app.data.workouts.length) {
       return [h('p', { class: 'first-use' }, 'Log your first workout and the muscles you use will light up here')];
@@ -111,19 +116,19 @@ export function createHome(app: App, root: HTMLElement): HTMLElement {
     if (shown === null) {
       title.textContent = 'Past 7 days';
       sub.textContent = 'Colours fade over the week';
-      list.replaceChildren(...weekContent());
+      list.replaceChildren(...unsavedNotes(), ...weekContent());
       body.paint(lightWeek(app.data.workouts, today, mode, app.catalog), mode);
     } else {
       const w = app.workout(shown);
       title.textContent = longDate(shown);
       sub.textContent = agoLabel(shown, today);
-      list.replaceChildren(...sessionContent(w));
+      list.replaceChildren(...unsavedNotes(), ...sessionContent(w));
       body.paint(lightWorkout(w, mode, app.catalog), mode);
     }
   }
 
   bottom.append(panel);
-  app.onChange(draw);
+  app.onChange(() => draw());
   draw();
   return h('main', { class: 'home' }, h('nav', { class: 'top' }, looks.el,
     h('button', { type: 'button', class: 'menu-button', onclick: () => openMenu(app, root) }, 'Menu')), body.el, bottom);

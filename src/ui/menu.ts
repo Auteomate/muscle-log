@@ -75,7 +75,8 @@ export function openMenu(app: App, root: HTMLElement): void {
       h('p', {}, 'The muscles each exercise works were graded with the help of AI. They are general guidance, and you can correct them while logging an exercise.'),
       h('p', { class: 'soft' }, 'Muscle map: Humanome (humanome.co), from Z-Anatomy and BodyParts3D, CC BY-SA 4.0'),
       h('p', { class: 'soft' }, '3D body: "Z-Anatomy — The libre 3D atlas of anatomy", CC BY-SA 4.0, based on "BodyParts3D, © The Database Center for Life Science". Adapted for Svitylo 3D Anatomy Atlas, then simplified for this app.'),
-      h('p', { class: 'soft' }, 'Licence for the artwork: ', h('a', { href: LICENCE, target: '_blank', rel: 'noopener' }, 'CC BY-SA 4.0'))));
+      h('p', { class: 'soft' }, 'Licence for the artwork: ', h('a', { href: LICENCE, target: '_blank', rel: 'noopener' }, 'CC BY-SA 4.0')),
+      h('p', { class: 'soft' }, h('a', { href: `${import.meta.env.BASE_URL}licences.txt`, target: '_blank', rel: 'noopener' }, 'Licences'), ' for the code, font and exercise list')));
 
   showLast();
   root.append(el);

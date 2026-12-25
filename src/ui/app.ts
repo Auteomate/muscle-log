@@ -2,12 +2,14 @@ import type { Settings, Snapshot, Store } from '../data/store';
 import { dayOf } from '../domain/dates';
 import { type Catalog, makeCatalog } from '../domain/exercises';
 import type { Correction, DayKey, Exercise, Workout } from '../domain/types';
+import { createNotes, type Notes } from './notes';
 
 export type Screen = 'home' | { log: DayKey; exerciseId?: string };
 
 export interface App {
   readonly data: Snapshot & { settings: Settings };
   readonly catalog: Catalog;
+  readonly notes: Notes;
   today(): DayKey;
   /** The workout on a day, empty if nothing was logged. */
   workout(day: DayKey): Workout;
@@ -17,7 +19,8 @@ export interface App {
   saveCorrection(c: Correction): Promise<void>;
   saveSettings(s: Partial<Settings>): Promise<void>;
   replaceAll(s: Snapshot): Promise<void>;
-  onChange(fn: () => void): () => void;
+  /** `outside` is true when the change didn't come from this screen: a new day, or another open copy of the app. */
+  onChange(fn: (outside: boolean) => void): () => void;
   open(screen: Screen): void;
   /** Adds a layer that the phone's back button closes. Returns a function that closes it from the app. */
   pushLayer(close: () => void): () => void;
@@ -71,14 +74,37 @@ function createLayers() {
 
 export async function createApp(store: Store, showLog: (app: App, day: DayKey, exerciseId?: string) => void): Promise<App> {
   const data = await store.load();
-  const listeners = new Set<() => void>();
+  const listeners = new Set<(outside: boolean) => void>();
   const layers = createLayers();
   let catalog = makeCatalog(data.custom, data.corrections);
-  let lastEdit: Promise<unknown> = Promise.resolve();
+  const copies = 'BroadcastChannel' in window ? new BroadcastChannel('muscle-log') : null;
+  let last: Promise<unknown> = Promise.resolve();
 
-  const changed = () => {
+  /** Runs one thing at a time, so nothing works from data that is about to change. */
+  const inTurn = <T>(work: () => Promise<T>): Promise<T> => {
+    const done = last.then(work);
+    last = done.catch(() => {});
+    return done;
+  };
+
+  /** Stores something, then brings this copy of the app and any other up to date. */
+  const save = (work: () => Promise<void>) => inTurn(async () => {
+    await work();
+    changed();
+    copies?.postMessage('changed');
+  });
+
+  /** Picks up what another open copy of the app has stored. */
+  const reload = () => void inTurn(async () => {
+    const stored = await store.load();
+    if (JSON.stringify(stored) === JSON.stringify(data)) return;
+    Object.assign(data, stored);
+    changed(true);
+  }).catch(console.error);
+
+  const changed = (outside = false) => {
     catalog = makeCatalog(data.custom, data.corrections);
-    for (const fn of listeners) fn();
+    for (const fn of listeners) fn(outside);
   };
 
   const app: App = {
@@ -87,39 +113,31 @@ export async function createApp(store: Store, showLog: (app: App, day: DayKey, e
     today: () => dayOf(Date.now()),
     workout: (day) => data.workouts.find((w) => w.day === day) ?? { day, entries: [] },
 
-    editWorkout(day, change) {
-      const edit = lastEdit.then(async () => {
-        const next = change(app.workout(day));
-        await store.putWorkout(next);
-        data.workouts = replaceBy(data.workouts, next, (w) => w.day)
-          .filter((w) => w.entries.length)
-          .sort((a, b) => b.day.localeCompare(a.day));
-        changed();
-      });
-      lastEdit = edit.catch(() => {});
-      return edit;
-    },
-    async saveCustom(e) {
+    notes: createNotes((day, change) => app.editWorkout(day, change), () => changed()),
+
+    editWorkout: (day, change) => save(async () => {
+      const next = await store.editWorkout(day, change);
+      data.workouts = replaceBy(data.workouts, next, (w) => w.day)
+        .filter((w) => w.entries.length)
+        .sort((a, b) => b.day.localeCompare(a.day));
+    }),
+    saveCustom: (e) => save(async () => {
       await store.putCustom(e);
       data.custom = replaceBy(data.custom, e, (x) => x.id);
-      changed();
-    },
-    async saveCorrection(c) {
+    }),
+    saveCorrection: (c) => save(async () => {
       await store.putCorrection(c);
       data.corrections = replaceBy(data.corrections, c, (x) => x.exerciseId);
-      changed();
-    },
-    async saveSettings(s) {
+    }),
+    saveSettings: (s) => save(async () => {
       const settings = { ...data.settings, ...s };
       await store.putSettings(settings);
       data.settings = settings;
-      changed();
-    },
-    async replaceAll(s) {
+    }),
+    replaceAll: (s) => save(async () => {
       await store.replaceAll(s);
       Object.assign(data, s);
-      changed();
-    },
+    }),
 
     onChange(fn) {
       listeners.add(fn);
@@ -135,10 +153,15 @@ export async function createApp(store: Store, showLog: (app: App, day: DayKey, e
   // The app may be left open overnight, so notice when it comes back on another day.
   let day = app.today();
   const checkDay = () => {
-    if (app.today() !== day) { day = app.today(); changed(); }
+    if (app.today() !== day) { day = app.today(); changed(true); }
   };
-  document.addEventListener('visibilitychange', checkDay);
+  document.addEventListener('visibilitychange', () => {
+    checkDay();
+    if (!document.hidden) reload(); // a copy in the background may have missed a message
+  });
   window.addEventListener('focus', checkDay);
+
+  if (copies) copies.onmessage = reload;
 
   return app;
 }

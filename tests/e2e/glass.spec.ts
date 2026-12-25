@@ -106,13 +106,44 @@ test('no 3D', async ({ page }) => {
   await expect(page.getByText("This phone can't show the 3D body")).toBeHidden();
 });
 
-test('3D that stops working falls back to Flat', async ({ page }) => {
+const loseGlass = (page: Page) =>
+  canvas(page).evaluate((c: HTMLCanvasElement) => c.getContext('webgl2')!.getExtension('WEBGL_lose_context')!.loseContext());
+
+test('3D that stops working starts again once, then falls back to Flat', async ({ page }) => {
   await seed(page, { workouts: [day('2026-12-25', bench())], ...glass });
   await expect(canvas(page)).toBeVisible();
-  await canvas(page).evaluate((c: HTMLCanvasElement) => c.getContext('webgl2')!.getExtension('WEBGL_lose_context')!.loseContext());
+  await canvas(page).evaluate((c) => { c.dataset.old = 'yes'; });
+  await loseGlass(page);
+  await page.clock.runFor(4000);
+  await expect(page.locator('.body-pane canvas:not([data-old])')).toBeVisible();
+  expect((await pixels(page, 'red')).length).toBeGreaterThan(200);
+  await loseGlass(page);
   await page.clock.runFor(4000);
   await expect(page.getByText("This phone can't show the 3D body, so you're seeing Flat.")).toBeVisible();
   await expect(page.locator('.home .flat')).toBeVisible();
+});
+
+test('3D lost while the app is in the background is given time to come back', async ({ page }) => {
+  await seed(page, { workouts: [day('2026-12-25', bench())], ...glass });
+  await expect(canvas(page)).toBeVisible();
+  await canvas(page).evaluate((c) => { c.dataset.old = 'yes'; });
+  const hide = (hidden: boolean) => page.evaluate((hidden) => {
+    Object.defineProperty(document, 'hidden', { value: hidden, configurable: true });
+    document.dispatchEvent(new Event('visibilitychange'));
+  }, hidden);
+  await hide(true);
+  await canvas(page).evaluate((c: HTMLCanvasElement) => {
+    const lose = c.getContext('webgl2')!.getExtension('WEBGL_lose_context')!;
+    (window as any).restore = () => lose.restoreContext();
+    lose.loseContext();
+  });
+  await page.clock.runFor(60_000);
+  await hide(false);
+  await page.clock.runFor(500);
+  await page.evaluate(() => (window as any).restore());
+  await page.clock.runFor(4000);
+  await expect(page.locator('.body-pane canvas[data-old]')).toBeVisible();
+  expect((await pixels(page, 'red')).length).toBeGreaterThan(200);
 });
 
 test('3D that comes straight back carries on', async ({ page }) => {

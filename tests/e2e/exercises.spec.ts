@@ -90,6 +90,9 @@ test('credits are shown', async ({ page }) => {
   await expect(page.locator('.menu')).toContainText('Muscle map: Humanome (humanome.co), from Z-Anatomy and BodyParts3D, CC BY-SA 4.0');
   await expect(page.locator('.menu')).toContainText('3D body: "Z-Anatomy — The libre 3D atlas of anatomy", CC BY-SA 4.0, based on "BodyParts3D, © The Database Center for Life Science". Adapted for Svitylo 3D Anatomy Atlas, then simplified for this app.');
   await expect(page.getByRole('link', { name: 'CC BY-SA 4.0' })).toHaveAttribute('href', 'https://creativecommons.org/licenses/by-sa/4.0/');
+  const licences = await page.getByRole('link', { name: 'Licences' }).getAttribute('href');
+  const text = await (await page.request.get(new URL(licences!, page.url()).href)).text();
+  for (const notice of ['three.js authors', 'SIL OPEN FONT LICENSE', 'Jake Archibald', 'Copyright (c) 2026 Humanome']) expect(text).toContain(notice);
   await page.goBack();
   await expect(page.locator('.menu')).toHaveCount(0);
 });

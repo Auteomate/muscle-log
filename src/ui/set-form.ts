@@ -12,6 +12,7 @@ function stepper(o: { label: string; name: string; value: string; step: number; 
   const by = (sign: number) => () => {
     const n = parseNumber(input.value);
     input.value = String(n === null ? Math.max(o.min, o.step) : Math.max(o.min, n + sign * o.step));
+    input.dispatchEvent(new Event('input', { bubbles: true }));
   };
   const button = (text: string, label: string, sign: number) => h('button', { type: 'button', 'aria-label': label, onclick: by(sign) }, text);
   const el = h('div', { class: 'field' },
@@ -22,12 +23,21 @@ function stepper(o: { label: string; name: string; value: string; step: number; 
 
 const shown = (n: number | undefined) => (n === undefined ? '' : String(n));
 
+export interface SetForm {
+  el: HTMLFormElement;
+  /** Whether the person has changed anything in it. */
+  touched(): boolean;
+  setSubmit(text: string): void;
+}
+
 /**
  * The boxes for one set. `save` stores it: if that fails, what was typed stays put, with a button to try again.
  */
 export function setForm(o: {
   type: SetType; kind: Kind; from: Partial<SetEntry>; submit: string; save(set: SetAmounts): Promise<void>;
-}): HTMLFormElement {
+}): SetForm {
+  let submit = o.submit;
+  let touched = false;
   const fields: HTMLElement[] = [];
   const text = { weight: () => '', reps: () => '', seconds: () => '' };
 
@@ -59,7 +69,7 @@ export function setForm(o: {
     fields.unshift(f.el);
   }
 
-  const button = h('button', { type: 'submit', class: 'primary' }, o.submit);
+  const button = h('button', { type: 'submit', class: 'primary' }, submit);
   const message = h('p', { class: 'message', role: 'alert' });
   const form = h('form', {
     class: 'set-form', noValidate: true,
@@ -72,7 +82,7 @@ export function setForm(o: {
       button.disabled = true;
       try {
         await o.save(checked.set);
-        button.textContent = o.submit;
+        button.textContent = submit;
       } catch (error) {
         console.error(error);
         message.textContent = 'Not saved. Your phone may be out of space.';
@@ -82,5 +92,6 @@ export function setForm(o: {
       }
     },
   }, h('div', { class: 'fields' }, ...fields), message, button);
-  return form;
+  form.addEventListener('input', () => { touched = true; });
+  return { el: form, touched: () => touched, setSubmit(text) { submit = text; button.textContent = text; } };
 }

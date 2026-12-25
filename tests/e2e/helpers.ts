@@ -53,12 +53,31 @@ export async function seed(page: Page, s: Partial<Snapshot> & { settings?: Parti
   await page.getByRole('heading', { level: 1 }).waitFor();
 }
 
-/** Drags one finger's worth of pointer across something. */
+/** Drags a finger sideways across something, with real touches: a mouse doesn't show when the browser takes a swipe for scrolling. */
 export async function swipe(page: Page, selector: string, dx: number): Promise<void> {
   const b = (await page.locator(selector).boundingBox())!;
   const [x, y] = [b.x + b.width / 2 - dx / 2, b.y + b.height / 2];
-  await page.mouse.move(x, y);
-  await page.mouse.down();
-  await page.mouse.move(x + dx, y, { steps: 5 });
-  await page.mouse.up();
+  const cdp = await page.context().newCDPSession(page);
+  const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', at?: number) =>
+    cdp.send('Input.dispatchTouchEvent', { type, touchPoints: at === undefined ? [] : [{ x: at, y }] });
+  await touch('touchStart', x);
+  for (let i = 1; i <= 8; i++) await touch('touchMove', x + (dx * i) / 8);
+  await touch('touchEnd');
+  await cdp.detach();
 }
+
+/** Makes saving fail, as it does when the phone is full, until `page.evaluate(() => { window.full = false; })`. */
+export async function fillStorage(page: Page): Promise<void> {
+  await page.evaluate(() => {
+    const w = window as unknown as { full: boolean };
+    w.full = true;
+    for (const name of ['put', 'delete'] as const) {
+      const real = IDBObjectStore.prototype[name] as (...a: unknown[]) => IDBRequest;
+      (IDBObjectStore.prototype as unknown as Record<string, unknown>)[name] = function (this: IDBObjectStore, ...a: unknown[]) {
+        if (w.full) throw new DOMException('Storage is full', 'QuotaExceededError');
+        return real.apply(this, a);
+      };
+    }
+  });
+}
+export const freeStorage = (page: Page) => page.evaluate(() => { (window as unknown as { full: boolean }).full = false; });

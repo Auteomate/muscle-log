@@ -64,7 +64,8 @@ button:disabled { opacity: .3; cursor: default; }
 .legend { margin-top: 6px; font-size: 14px; display: flex; justify-content: center; gap: 14px; }
 .legend span { display: flex; align-items: center; gap: 6px; }
 .legend i { width: 14px; height: 14px; border-radius: 4px; }
-.panel-body { height: clamp(112px, 20dvh, 180px); overflow-y: auto; margin: 6px 0 8px; }
+.unsaved { color: var(--red); font-weight: 600; }
+.panel-body { touch-action: pan-y; height: clamp(112px, 20dvh, 180px); overflow-y: auto; margin: 6px 0 8px; }
 .panel-heading { font-size: 16px; line-height: 1.4; padding: 4px 0; }
 .first-use { padding-top: 8px; }
 .panel-body li + li { border-top: 1px solid var(--line); }

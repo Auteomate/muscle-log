@@ -12,7 +12,7 @@ export interface GlassView extends BodyView {
   turn(dx: number): void;
   showSide(s: Side): void;
   side(): Side;
-  /** Told when the body has turned to its other side, and when 3D has stopped working for good. */
+  /** Told when the body has turned to its other side, and when its 3D picture was lost and didn't come back. */
   on: { turned(): void; lost(): void };
 }
 
@@ -197,12 +197,20 @@ export async function createGlass(): Promise<GlassView> {
   const observer = new ResizeObserver(resize);
   observer.observe(el);
 
+  let lost = false;
   let lostTimer: ReturnType<typeof setTimeout> | undefined;
+  // Phones often take 3D away from an app in the background and give it back on return, so that time doesn't count.
+  const waitForReturn = () => {
+    clearTimeout(lostTimer);
+    if (lost && !document.hidden) lostTimer = setTimeout(() => on.lost(), LOST_MS);
+  };
+  document.addEventListener('visibilitychange', waitForReturn);
   canvas.addEventListener('webglcontextlost', (e) => {
     e.preventDefault(); // asks for the picture back
-    lostTimer = setTimeout(() => on.lost(), LOST_MS);
+    lost = true;
+    waitForReturn();
   });
-  canvas.addEventListener('webglcontextrestored', () => { clearTimeout(lostTimer); draw(); });
+  canvas.addEventListener('webglcontextrestored', () => { lost = false; waitForReturn(); draw(); });
 
   const ray = new Raycaster();
   return {
@@ -238,6 +246,7 @@ export async function createGlass(): Promise<GlassView> {
     destroy() {
       cancelAnimationFrame(frame);
       clearTimeout(lostTimer);
+      document.removeEventListener('visibilitychange', waitForReturn);
       observer.disconnect();
       for (const p of parts) { p.mesh.geometry.dispose(); p.mesh.material.dispose(); }
       renderer.dispose();
