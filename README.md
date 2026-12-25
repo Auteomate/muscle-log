@@ -8,7 +8,7 @@ A workout log that opens on a see-through human body and lights up the muscles y
 - Tap a muscle to see exercises for it.
 - Turn between a 3D Glass body and a Flat one, and zoom in on either.
 
-It works in the browser at https://chinpteo.github.io/muscle-log/. On Android, open that in Chrome and choose **Add to Home screen**. After the first visit it works without a connection.
+It works in the browser at https://auteomate.github.io/muscle-log/. On Android, open that in Chrome and choose **Add to Home screen**. After the first visit it works without a connection.
 
 Workouts are saved only on the phone. Nothing is sent anywhere, so download a backup from the menu now and then.
 
@@ -39,4 +39,4 @@ The design and the plan are in [`docs/superpowers`](docs/superpowers).
 
 ## Credits
 
-The body artwork is under CC BY-SA 4.0. See [LICENSE-ARTWORK.md](LICENSE-ARTWORK.md). The muscles each exercise works were graded with the help of AI, and are general guidance.
+The code is under the MIT licence in [LICENSE](LICENSE). The body artwork is under CC BY-SA 4.0. See [LICENSE-ARTWORK.md](LICENSE-ARTWORK.md). The muscles each exercise works were graded with the help of AI, and are general guidance.

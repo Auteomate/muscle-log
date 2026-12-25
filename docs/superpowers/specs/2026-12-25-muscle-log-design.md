@@ -209,7 +209,7 @@ For the body, Teo picked Glass and Flat over an X-ray look. Fixed pictures of th
 
 - **Speed:** the first download stays under 4 MB. The panel and Flat appear before the 3D body has loaded. If a phone can’t show 3D, the app uses Flat and says why.
 
-- **Repository:** muscle-log on the ChinPTeo account, served at chinpteo.github.io/muscle-log. The home screen name is “Muscle log”. Both can change before the first release. Claude can create the repository only as private, so Teo switches it to public before the first release.
+- **Repository:** muscle-log on the Auteomate account, served at auteomate.github.io/muscle-log. The home screen name is “Muscle log”. Both can change before the first release. Claude can create the repository only as private, so Teo switches it to public before the first release.
 
 - **Tests:** automatic checks on the lighting rules, the 7-day list, dates, saving, and a backup that restores exactly, plus a phone-size browser check of logging, history and tapping a muscle. A release goes out only when they pass.
 

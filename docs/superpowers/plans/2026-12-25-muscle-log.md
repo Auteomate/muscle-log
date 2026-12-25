@@ -14,7 +14,7 @@
 
 ## Global Constraints
 
-- Repository `ChinPTeo/muscle-log`, created **private**; only Teo makes it public. Served at `https://chinpteo.github.io/muscle-log/`, so Vite `base` is `/muscle-log/`. Home screen name: `Muscle log`.
+- Repository `Auteomate/muscle-log`, created **private**; only Teo makes it public. Served at `https://auteomate.github.io/muscle-log/`, so Vite `base` is `/muscle-log/`. Home screen name: `Muscle log`.
 - Workouts stay on the phone. The app makes no network request except for its own files. No analytics, web fonts or CDNs.
 - First download under 4 MB in total, compressed. The panel and Flat appear before the 3D body has loaded.
 - Weight is in kilograms, in steps of 0.5. Times are in seconds.
@@ -494,5 +494,5 @@ The shaders, colours, camera and draw order are in `reference/mockup/three-view.
 - [ ] **Step 6:** Run `npm test && npm run build && node scripts/check-size.mjs && npm run e2e`. Expected: all PASS.
 - [ ] **Step 7:** Commit: `make it installable and set up releases`.
 - [ ] **Step 8:** Create the private repository with `gh api user/repos -f name=muscle-log -F private=true`, attach it to the session, push `first-version`, and check that the workflow passes.
-- [ ] **Step 9:** Ask Teo to make the repository public. Then turn on Pages (`gh api -X POST repos/ChinPTeo/muscle-log/pages -f build_type=workflow`), merge to `main`, and open the live address to check that it loads.
+- [ ] **Step 9:** Ask Teo to make the repository public. Then turn on Pages (`gh api -X POST repos/Auteomate/muscle-log/pages -f build_type=workflow`), merge to `main`, and open the live address to check that it loads.
 - [ ] **Step 10:** Ask Teo to add it to the home screen, log a set, close the app and reopen it in flight mode.
