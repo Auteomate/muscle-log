@@ -3,10 +3,15 @@ import { COLOURS } from '../body/view';
 import { agoLabel, liveDay, longDate } from '../domain/dates';
 import { lightWeek, lightWorkout, missedGroups, type Mode } from '../domain/lighting';
 import { lastLiveSet, summarise } from '../domain/logging';
+import type { Region } from '../domain/muscles';
 import type { DayKey, Entry, Workout } from '../domain/types';
 import type { App } from './app';
 import { createBodyPane } from './body-pane';
 import { choice, h, icon } from './dom';
+import { openMuscleSheet } from './muscle-sheet';
+
+/** Tendons and rib muscles that nothing in the list trains, so tapping them does nothing. */
+const NOT_TRAINED = new Set<Region>(['iliotibial-band', 'achilles-tendon', 'intercostals']);
 
 const heading = (text: string) => h('h2', { class: 'panel-heading' }, text);
 
@@ -26,13 +31,22 @@ export function createHome(app: App): HTMLElement {
   const newer = h('button', { type: 'button', 'aria-label': 'Later session', onclick: () => step('newer') }, icon('right'));
   const legend = h('p', { class: 'legend soft' });
   const list = h('div', { class: 'panel-body' });
-  const body = createBodyPane({ onSwipe: (dir) => step(dir) });
+  const body = createBodyPane({ onSwipe: (dir) => { if (!sheet) step(dir); }, onTap: showMuscle });
+  const bottom = h('div', { class: 'bottom' });
+  let sheet: ReturnType<typeof openMuscleSheet> | null = null;
 
   const panel = h('section', { class: 'panel' },
     h('div', { class: 'pager' }, older, h('div', { 'aria-live': 'polite' }, title, sub), newer),
     modes.el, legend, list,
     h('button', { type: 'button', class: 'primary', onclick: () => app.open({ log: liveDay(Date.now(), lastLiveSet(app.data.workouts)) }) }, 'Log a workout'));
   attachSwipe(panel, (dir) => step(dir));
+
+  function showMuscle(region: Region) {
+    if (NOT_TRAINED.has(region)) return;
+    body.select(region);
+    if (sheet) sheet.show(region);
+    else sheet = openMuscleSheet(app, bottom, { region, mode, onClose() { sheet = null; body.select(null); } });
+  }
 
   /** Past 7 days first, then every session from the newest. */
   const pages = (): (DayKey | null)[] => [null, ...app.data.workouts.map((w) => w.day)];
@@ -107,7 +121,8 @@ export function createHome(app: App): HTMLElement {
     }
   }
 
+  bottom.append(panel);
   app.onChange(draw);
   draw();
-  return h('main', { class: 'home' }, h('nav', { class: 'top' }, looks.el), body.el, panel);
+  return h('main', { class: 'home' }, h('nav', { class: 'top' }, looks.el), body.el, bottom);
 }

@@ -1,9 +1,9 @@
-import { agoLabel } from '../domain/dates';
 import { search } from '../domain/exercises';
 import { recentExerciseIds } from '../domain/logging';
 import type { Exercise } from '../domain/types';
 import type { App } from './app';
 import { h } from './dom';
+import { exerciseRow } from './exercise-row';
 
 /** More than this is a list nobody scrolls. */
 const SHOWN = 100;
@@ -22,11 +22,7 @@ export function openPicker(app: App, root: HTMLElement, pick: (e: Exercise) => v
     h('div', { class: 'picker-search' }, box, filter),
     results);
 
-  const row = (e: Exercise) => {
-    const last = app.data.workouts.find((w) => w.entries.some((x) => x.exerciseId === e.id));
-    return h('li', {}, h('button', { type: 'button', class: 'result', onclick: () => { close(); pick(e); } },
-      h('span', {}, e.name), h('span', { class: 'soft' }, last ? agoLabel(last.day, app.today()) : null)));
-  };
+  const row = (e: Exercise) => exerciseRow(app, e, () => { close(); pick(e); });
 
   function draw() {
     filter.setAttribute('aria-pressed', String(stretchesOnly));
