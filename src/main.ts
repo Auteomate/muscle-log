@@ -2,11 +2,12 @@ import './ui/styles.css';
 import { openStore } from './data/store';
 import { createApp } from './ui/app';
 import { createHome } from './ui/home';
+import { openLog } from './ui/log';
 
 const root = document.querySelector<HTMLElement>('#app')!;
 
 async function start() {
-  const app = await createApp(await openStore(), () => {});
+  const app = await createApp(await openStore(), (app, day, exerciseId) => openLog(app, root, day, exerciseId));
   root.replaceChildren(createHome(app));
 }
 

@@ -1,8 +1,8 @@
 import { attachSwipe } from '../body/gestures';
 import { COLOURS } from '../body/view';
-import { agoLabel, longDate } from '../domain/dates';
+import { agoLabel, liveDay, longDate } from '../domain/dates';
 import { lightWeek, lightWorkout, missedGroups, type Mode } from '../domain/lighting';
-import { summarise } from '../domain/logging';
+import { lastLiveSet, summarise } from '../domain/logging';
 import type { DayKey, Entry, Workout } from '../domain/types';
 import type { App } from './app';
 import { createBodyPane } from './body-pane';
@@ -31,7 +31,7 @@ export function createHome(app: App): HTMLElement {
   const panel = h('section', { class: 'panel' },
     h('div', { class: 'pager' }, older, h('div', { 'aria-live': 'polite' }, title, sub), newer),
     modes.el, legend, list,
-    h('button', { type: 'button', class: 'primary', onclick: () => app.open({ log: app.today() }) }, 'Log a workout'));
+    h('button', { type: 'button', class: 'primary', onclick: () => app.open({ log: liveDay(Date.now(), lastLiveSet(app.data.workouts)) }) }, 'Log a workout'));
   attachSwipe(panel, (dir) => step(dir));
 
   /** Past 7 days first, then every session from the newest. */

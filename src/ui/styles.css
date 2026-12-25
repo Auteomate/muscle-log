@@ -58,7 +58,7 @@ button:disabled { opacity: .3; cursor: default; }
 .pager button { padding: 0; }
 .pager h1 { font-size: clamp(18px, 5.4vw, 22px); }
 .pager p { margin-top: 2px; font-size: 14px; }
-.modes { display: grid; grid-template-columns: 1fr 1fr; margin-top: 6px; border: 1.5px solid var(--line); border-radius: 14px; overflow: hidden; }
+.modes { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; margin-top: 6px; border: 1.5px solid var(--line); border-radius: 14px; overflow: hidden; }
 .modes button { color: var(--soft); font-weight: 500; }
 .modes [aria-pressed=true] { background: var(--ground); color: var(--ink); font-weight: 700; }
 .legend { margin-top: 6px; font-size: 14px; display: flex; justify-content: center; gap: 14px; }
@@ -80,3 +80,50 @@ button:disabled { opacity: .3; cursor: default; }
 
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 .broken { padding: 32px 24px; }
+
+/* Screens that open over the body screen */
+.layer { position: absolute; inset: 0; background: var(--panel); display: flex; flex-direction: column; padding-top: env(safe-area-inset-top); }
+.layer-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 8px 16px; }
+.layer-top h2 { font-size: 20px; }
+.scroll { flex: 1; min-height: 0; overflow-y: auto; padding: 0 16px calc(24px + env(safe-area-inset-bottom)); }
+.hint { padding: 12px 0; }
+input, textarea { width: 100%; min-height: 48px; padding: 0 12px; border: 1.5px solid var(--line); border-radius: 14px; background: #fff; font-size: 17px; }
+textarea { padding: 11px 12px; resize: none; field-sizing: content; display: block; }
+.message { color: var(--red); font-weight: 600; }
+.message:empty { display: none; }
+
+.log { background: var(--ground); }
+.log .body-pane { flex: 0 0 clamp(120px, 28dvh, 260px); }
+.log .flat figcaption { display: none; }
+.log .scroll { background: var(--panel); border-radius: 20px 20px 0 0; padding-top: 14px; }
+.date { position: relative; min-height: 44px; display: flex; flex-direction: column; justify-content: center; }
+.date input { position: absolute; inset: 0; opacity: 0; }
+.date:focus-within { outline: 3px solid var(--red); border-radius: 8px; }
+.log-date { font-size: 20px; font-weight: 700; line-height: 1.15; }
+.change { font-size: 14px; }
+.exercise-name { font-size: 20px; }
+.last-time { margin-top: 2px; }
+.card > * + .modes, .card > .sets, .card > .set-form, .card > textarea { margin-top: 10px; }
+.sets li + li { border-top: 1px solid var(--line); }
+.saved-set { width: 100%; padding: 0; display: grid; grid-template-columns: 56px 1fr auto; text-align: left; align-items: center; font-variant-numeric: tabular-nums; }
+.edit-set { padding: 10px 0; }
+.edit-buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+.fields { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 10px; }
+.field > .soft { font-size: 14px; }
+.stepper { display: grid; grid-template-columns: 44px 1fr 44px; border: 1.5px solid var(--line); border-radius: 14px; background: #fff; overflow: hidden; }
+.stepper button { padding: 0; font-size: 22px; line-height: 1; }
+.stepper input { border: 0; border-radius: 0; padding: 0; text-align: center; font-weight: 600; font-size: 18px; }
+.set-form .message { margin-top: 8px; }
+.set-form { scroll-margin: 12px; }
+.set-form .primary { width: 100%; margin-top: 10px; }
+.delete, .add { width: 100%; }
+.delete { color: var(--red); margin-top: 14px; }
+.add { margin-top: 10px; border-color: var(--ink); }
+.others { margin-top: 14px; }
+.others li + li { border-top: 1px solid var(--line); }
+
+.picker-search { display: grid; grid-template-columns: 1fr auto; gap: 8px; padding: 0 16px 8px; }
+.filter[aria-pressed=true] { background: var(--ink); color: #fff; border-color: var(--ink); }
+.result { width: 100%; min-height: 48px; padding: 6px 0; display: flex; justify-content: space-between; align-items: center; gap: 12px; text-align: left; }
+.result span:last-child { white-space: nowrap; font-size: 14px; }
+.picker li + li { border-top: 1px solid var(--line); }
