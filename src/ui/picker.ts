@@ -3,6 +3,7 @@ import { recentExerciseIds } from '../domain/logging';
 import type { Exercise } from '../domain/types';
 import type { App } from './app';
 import { h } from './dom';
+import { openExerciseForm } from './exercise-form';
 import { exerciseRow } from './exercise-row';
 
 /** More than this is a list nobody scrolls. */
@@ -31,7 +32,13 @@ export function openPicker(app: App, root: HTMLElement, pick: (e: Exercise) => v
     results.replaceChildren(
       ...(found.length ? [h('ul', {}, ...found.slice(0, SHOWN).map(row))] : [h('p', { class: 'hint' }, 'No exercise in the list matches that.')]),
       ...(found.length > SHOWN ? [h('p', { class: 'hint soft' }, `Showing ${SHOWN} of ${found.length}. Type more of the name to narrow it down.`)] : []),
+      h('button', { type: 'button', class: 'quiet add', onclick: () => void addNew() }, box.value.trim() ? `Add “${box.value.trim()}”` : 'Add a new exercise'),
     );
+  }
+
+  async function addNew() {
+    const e = await openExerciseForm(app, root, { name: box.value.trim() });
+    if (e) { close(); pick(e); }
   }
 
   draw();

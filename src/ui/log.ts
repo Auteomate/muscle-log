@@ -4,11 +4,12 @@ import { defaultSetType } from '../domain/exercises';
 import { lightWorkout } from '../domain/lighting';
 import { describeSet, lastLiveSet, lastTime, nextSet, type SetAmounts, summarise } from '../domain/logging';
 import { expand, sideOf } from '../domain/muscles';
-import type { DayKey, Entry, SetEntry, SetType, Workout } from '../domain/types';
+import type { DayKey, Entry, Exercise, SetEntry, SetType, Workout } from '../domain/types';
 import type { App } from './app';
 import { createBodyPane } from './body-pane';
 import { ask } from './dialog';
 import { choice, h } from './dom';
+import { openExerciseForm } from './exercise-form';
 import { openPicker } from './picker';
 import { setForm } from './set-form';
 
@@ -119,6 +120,11 @@ export function openLog(app: App, root: HTMLElement, startDay: DayKey, startExer
     draw();
   }
 
+  async function editExercise(e: Exercise) {
+    await saveNote();
+    if (await openExerciseForm(app, root, { edit: e })) { faced = null; draw(); }
+  }
+
   const last = () => (exerciseId ? lastTime(app.data.workouts, exerciseId, day) : null);
 
   function currentType(): SetType {
@@ -170,6 +176,7 @@ export function openLog(app: App, root: HTMLElement, startDay: DayKey, startExer
       ...(editing === null ? [setForm({ type, kind: e?.kind ?? 'strength', from: nextSet(now, before?.entry ?? null), submit: `Save set ${sets.length + 1}`, save: saveSet })] : []),
       note,
       h('p', { class: 'message note-message' }),
+      ...(e ? [h('button', { type: 'button', class: 'link', onclick: () => void editExercise(e) }, e.id.startsWith('custom:') ? 'Edit exercise' : 'Correct muscles')] : []),
     ];
   }
 
@@ -188,7 +195,7 @@ export function openLog(app: App, root: HTMLElement, startDay: DayKey, startExer
       h('ul', {}, ...rest.map((e) => h('li', {}, h('button', {
         type: 'button', class: 'session-row',
         onclick: () => { void saveNote(); exerciseId = e.exerciseId; chosenType = null; editing = null; draw(); scroll.scrollTop = 0; },
-      }, h('span', {}, e.name), h('span', { class: 'soft' }, summarise(e)))))),
+      }, h('span', {}, app.catalog.get(e.exerciseId)?.name ?? e.name), h('span', { class: 'soft' }, summarise(e)))))),
     ] : []));
     paint();
   }

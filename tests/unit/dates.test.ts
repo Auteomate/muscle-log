@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
-import { agoLabel, dayOf, daysBetween, liveDay, longDate } from '../../src/domain/dates';
+import { agoLabel, dayOf, daysBetween, liveDay, longDate, plainDate } from '../../src/domain/dates';
 
 const at = (s: string) => new Date(s).getTime(); // no zone suffix means local time
 
@@ -29,4 +29,10 @@ test('labels', () =>
 test('long dates name the year only when it is not this year', () => {
   expect(longDate('2026-12-24')).toBe('Thursday 24 December');
   expect(longDate('2025-12-24')).toBe('Wednesday 24 December 2025');
+});
+
+test('plain dates', () => {
+  expect(plainDate('2026-12-25')).toBe('25 December');
+  expect(plainDate('2025-11-03')).toBe('3 November 2025');
+  expect(plainDate('2026-12-25', true)).toBe('25 December 2026');
 });

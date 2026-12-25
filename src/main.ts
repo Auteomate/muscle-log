@@ -8,7 +8,7 @@ const root = document.querySelector<HTMLElement>('#app')!;
 
 async function start() {
   const app = await createApp(await openStore(), (app, day, exerciseId) => openLog(app, root, day, exerciseId));
-  root.replaceChildren(createHome(app));
+  root.replaceChildren(createHome(app, root));
 }
 
 start().catch((error) => {

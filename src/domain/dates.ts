@@ -38,10 +38,15 @@ export function agoLabel(day: DayKey, today: DayKey): string {
   return n === 1 ? 'Yesterday' : `${n} days ago`;
 }
 
-/** 'Thursday 24 December', with the year when it isn't this year. */
-export function longDate(day: DayKey): string {
+/** '24 December', with the year when it isn't this year or when asked for. */
+export function plainDate(day: DayKey, withYear = false): string {
   const d = new Date(utc(day));
   const year = d.getUTCFullYear();
-  const text = `${WEEKDAYS[d.getUTCDay()]} ${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]}`;
-  return year === new Date().getFullYear() ? text : `${text} ${year}`;
+  const text = `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]}`;
+  return withYear || year !== new Date().getFullYear() ? `${text} ${year}` : text;
+}
+
+/** 'Thursday 24 December', with the year when it isn't this year. */
+export function longDate(day: DayKey): string {
+  return `${WEEKDAYS[new Date(utc(day)).getUTCDay()]} ${plainDate(day)}`;
 }

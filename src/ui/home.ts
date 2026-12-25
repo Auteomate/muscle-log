@@ -8,6 +8,7 @@ import type { DayKey, Entry, Workout } from '../domain/types';
 import type { App } from './app';
 import { createBodyPane } from './body-pane';
 import { choice, h, icon } from './dom';
+import { openMenu } from './menu';
 import { openMuscleSheet } from './muscle-sheet';
 
 /** Tendons and rib muscles that nothing in the list trains, so tapping them does nothing. */
@@ -15,7 +16,7 @@ const NOT_TRAINED = new Set<Region>(['iliotibial-band', 'achilles-tendon', 'inte
 
 const heading = (text: string) => h('h2', { class: 'panel-heading' }, text);
 
-export function createHome(app: App): HTMLElement {
+export function createHome(app: App, root: HTMLElement): HTMLElement {
   /** The session on show, or null for Past 7 days. */
   let shown: DayKey | null = null;
   let mode: Mode = 'trained';
@@ -62,7 +63,7 @@ export function createHome(app: App): HTMLElement {
 
   const rows = (entries: Entry[], day: DayKey) => h('ul', {}, ...entries.map((e) => h('li', {},
     h('button', { type: 'button', class: 'session-row', onclick: () => app.open({ log: day, exerciseId: e.exerciseId }) },
-      h('span', {}, e.name), h('span', { class: 'soft' }, summarise(e))))));
+      h('span', {}, app.catalog.get(e.exerciseId)?.name ?? e.name), h('span', { class: 'soft' }, summarise(e))))));
 
   function weekContent(): (HTMLElement | string)[] {
     if (!app.data.workouts.length) {
@@ -124,5 +125,6 @@ export function createHome(app: App): HTMLElement {
   bottom.append(panel);
   app.onChange(draw);
   draw();
-  return h('main', { class: 'home' }, h('nav', { class: 'top' }, looks.el), body.el, bottom);
+  return h('main', { class: 'home' }, h('nav', { class: 'top' }, looks.el,
+    h('button', { type: 'button', class: 'menu-button', onclick: () => openMenu(app, root) }, 'Menu')), body.el, bottom);
 }
