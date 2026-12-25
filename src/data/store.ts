@@ -1,4 +1,5 @@
 import { type DBSchema, openDB } from 'idb';
+import type { FadeDays } from '../domain/lighting';
 import type { Correction, DayKey, Exercise, Workout } from '../domain/types';
 
 /** Everything a backup holds. */
@@ -10,6 +11,8 @@ export interface Snapshot {
 
 export interface Settings {
   look: 'glass' | 'flat';
+  /** How many days the first page covers, which is how long its colours take to fade. */
+  fadeDays: FadeDays;
   lastBackupAt: number | null;
 }
 
@@ -34,7 +37,7 @@ interface Schema extends DBSchema {
   settings: { key: 'app'; value: Settings };
 }
 
-const DEFAULTS: Settings = { look: 'glass', lastBackupAt: null };
+const DEFAULTS: Settings = { look: 'flat', fadeDays: 7, lastBackupAt: null };
 const LOG_STORES = ['workouts', 'custom', 'corrections'] as const;
 
 /** Runs the writes of one transaction, and resolves once they are stored. If anything fails, none of them are kept. */

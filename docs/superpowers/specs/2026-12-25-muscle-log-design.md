@@ -48,7 +48,7 @@ The app opens here, on **Past 7 days**. The body fills the top of the screen, an
 
 - **On both:** a double tap zooms in or back out, and a **Whole body** button appears while zoomed in. Changing session keeps the zoom. Changing look resets it (my call).
 
-- **Switching:** Glass and Flat are tabs at the top. The app remembers the last one used.
+- **Switching:** Glass and Flat are tabs at the top. The app opens on Flat the first time, then remembers the last one used.
 
 - **Panel on Past 7 days:** lists the important muscles not worked directly this week, then the **Log a workout** button.
 
@@ -155,7 +155,7 @@ Colour shows the part a muscle played, and brightness shows how recently. Red me
 | Helping muscle         | Amber  | 60%                   | Triceps, front shoulder, upper chest |
 | Lightly used           | Amber  | 30%                   | None                                 |
 
-- **Fading:** brightness drops evenly each day and reaches unlit on the seventh day after the workout. Days are calendar days on the phone. Teo saw 7 days in the mockup and raised no objection.
+- **Fading:** brightness drops evenly each day and reaches unlit on the seventh day after the workout. Days are calendar days on the phone. After trying the app, Teo asked for a choice of 7, 14 or 28 days in the menu. It starts at 7, and the first page and its missed list cover the same number of days.
 
 - **Several workouts:** red beats amber, so a muscle worked directly in the past 7 days is always red. Within a colour, the brightest one counts. They are not added together.
 

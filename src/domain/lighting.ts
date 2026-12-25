@@ -14,7 +14,10 @@ export interface Light {
 
 export type Lights = Map<Region, Light>;
 
-const FADE_DAYS = 7;
+/** How many days a workout's colour can take to fade away. */
+export const FADES = [7, 14, 28] as const;
+export type FadeDays = (typeof FADES)[number];
+
 const HELP = 0.6;
 
 const brighter = (a: Light, b: Light) => (a.part === b.part ? a.level > b.level : a.part === 'main');
@@ -37,12 +40,12 @@ function addWorkout(lights: Lights, w: Workout, mode: Mode, c: Catalog, freshnes
   }
 }
 
-/** The past 7 days, fading evenly to nothing on the seventh day. */
-export function lightWeek(workouts: Workout[], today: DayKey, mode: Mode, c: Catalog): Lights {
+/** The past `days` days, fading evenly to nothing on the last. */
+export function lightRecent(workouts: Workout[], today: DayKey, days: FadeDays, mode: Mode, c: Catalog): Lights {
   const lights: Lights = new Map();
   for (const w of workouts) {
     const age = Math.max(0, daysBetween(w.day, today)); // a workout dated tomorrow counts as today's
-    if (age < FADE_DAYS) addWorkout(lights, w, mode, c, 1 - age / FADE_DAYS);
+    if (age < days) addWorkout(lights, w, mode, c, 1 - age / days);
   }
   return lights;
 }
@@ -55,8 +58,8 @@ export function lightWorkout(w: Workout, mode: Mode, c: Catalog): Lights {
 }
 
 /** The important muscle groups with nothing worked directly. */
-export function missedGroups(week: Lights): string[] {
-  return GROUPS.filter((g) => !g.regions.some((r) => week.get(r)?.part === 'main')).map((g) => g.name);
+export function missedGroups(recent: Lights): string[] {
+  return GROUPS.filter((g) => !g.regions.some((r) => recent.get(r)?.part === 'main')).map((g) => g.name);
 }
 
 /** How strongly to draw a light, so that even the faintest differs from an unlit muscle. */

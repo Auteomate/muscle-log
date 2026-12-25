@@ -1,7 +1,7 @@
 import { attachSwipe } from '../body/gestures';
 import { COLOURS } from '../body/view';
 import { agoLabel, liveDay, longDate } from '../domain/dates';
-import { lightWeek, lightWorkout, missedGroups, type Mode } from '../domain/lighting';
+import { lightRecent, lightWorkout, missedGroups, type Mode } from '../domain/lighting';
 import { lastLiveSet, summarise } from '../domain/logging';
 import type { Region } from '../domain/muscles';
 import type { DayKey, Entry, Workout } from '../domain/types';
@@ -17,7 +17,7 @@ const NOT_TRAINED = new Set<Region>(['iliotibial-band', 'achilles-tendon', 'inte
 const heading = (text: string) => h('h2', { class: 'panel-heading' }, text);
 
 export function createHome(app: App, root: HTMLElement): HTMLElement {
-  /** The session on show, or null for Past 7 days. */
+  /** The session on show, or null for the past days together. */
   let shown: DayKey | null = null;
   let mode: Mode = 'trained';
 
@@ -49,7 +49,7 @@ export function createHome(app: App, root: HTMLElement): HTMLElement {
     else sheet = openMuscleSheet(app, bottom, { region, mode, onClose() { sheet = null; body.select(null); } });
   }
 
-  /** Past 7 days first, then every session from the newest. */
+  /** The past days together first, then every session from the newest. */
   const pages = (): (DayKey | null)[] => [null, ...app.data.workouts.map((w) => w.day)];
 
   function step(dir: 'older' | 'newer') {
@@ -70,14 +70,18 @@ export function createHome(app: App, root: HTMLElement): HTMLElement {
     h('button', { type: 'button', class: 'session-row unsaved', onclick: () => app.open({ log: d.day, exerciseId: d.exerciseId }) },
       h('span', {}, 'Note not saved'), h('span', {}, d.name)));
 
-  function weekContent(): (HTMLElement | string)[] {
+  const recent = () => lightRecent(app.data.workouts, app.today(), app.data.settings.fadeDays, mode, app.catalog);
+
+  function recentContent(): (HTMLElement | string)[] {
     if (!app.data.workouts.length) {
       return [h('p', { class: 'first-use' }, 'Log your first workout and the muscles you use will light up here')];
     }
-    const missed = missedGroups(lightWeek(app.data.workouts, app.today(), mode, app.catalog));
+    const missed = missedGroups(recent());
+    const days = app.data.settings.fadeDays;
+    const when = days === 7 ? 'this week' : `in the past ${days} days`;
     const verb = mode === 'trained' ? 'worked directly' : 'stretched';
-    if (!missed.length) return [h('p', {}, `Every important muscle was ${verb} this week.`)];
-    return [heading(`Not ${verb} this week`), h('p', { class: 'missed' }, missed.join(', '))];
+    if (!missed.length) return [h('p', {}, `Every important muscle was ${verb} ${when}.`)];
+    return [heading(`Not ${verb} ${when}`), h('p', { class: 'missed' }, missed.join(', '))];
   }
 
   function sessionContent(w: Workout): HTMLElement[] {
@@ -114,10 +118,10 @@ export function createHome(app: App, root: HTMLElement): HTMLElement {
     newer.disabled = shown === null;
 
     if (shown === null) {
-      title.textContent = 'Past 7 days';
-      sub.textContent = 'Colours fade over the week';
-      list.replaceChildren(...unsavedNotes(), ...weekContent());
-      body.paint(lightWeek(app.data.workouts, today, mode, app.catalog), mode);
+      title.textContent = `Past ${app.data.settings.fadeDays} days`;
+      sub.textContent = `Colours fade over ${app.data.settings.fadeDays} days`;
+      list.replaceChildren(...unsavedNotes(), ...recentContent());
+      body.paint(recent(), mode);
     } else {
       const w = app.workout(shown);
       title.textContent = longDate(shown);

@@ -109,3 +109,44 @@ test('fits small phones without sideways scrolling', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Log a workout' })).toBeInViewport({ ratio: 1 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
 });
+
+test('opens on Flat, without fetching the 3D body', async ({ page }) => {
+  const asked: string[] = [];
+  page.on('request', (r) => asked.push(r.url()));
+  await start(page);
+  await expect(page.getByRole('button', { name: 'Flat', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('.home .flat')).toBeVisible();
+  expect(asked.filter((url) => /body3d|glass/.test(url))).toEqual([]);
+});
+
+test('colours can fade over 7, 14 or 28 days', async ({ page }) => {
+  await seed(page, { workouts: [day('2026-12-15', bench()), day('2026-12-01', pullups())] }); // 10 and 24 days ago
+  const chest = page.locator('.home [data-region="mid-chest"][data-part="main"]');
+  const lats = page.locator('.home [data-region="latissimus-dorsi"][data-part="main"]');
+  const fade = (days: string) => page.locator('.menu').getByRole('group', { name: 'Colours fade over' }).getByRole('button', { name: days });
+  const choose = async (days: string) => {
+    await page.getByRole('button', { name: 'Menu' }).click();
+    await fade(days).click();
+    await expect(fade(days)).toHaveAttribute('aria-pressed', 'true');
+    await page.goBack();
+  };
+  await expect(chest).toHaveCount(0);
+  await page.getByRole('button', { name: 'Menu' }).click();
+  await expect(fade('7 days')).toHaveAttribute('aria-pressed', 'true');
+  await page.goBack();
+
+  await choose('14 days');
+  await expect(page.locator('h1')).toHaveText('Past 14 days');
+  await expect(page.locator('.panel')).toContainText('Colours fade over 14 days');
+  await expect(page.locator('.panel')).toContainText('Not worked directly in the past 14 days');
+  await expect(page.locator('.missed')).not.toContainText('Chest');
+  await expect(page.locator('.missed')).toContainText('Back');
+  await expect(chest.first()).toBeAttached();
+  await expect(lats).toHaveCount(0);
+
+  await choose('28 days');
+  await page.reload(); // it is remembered
+  await expect(page.locator('h1')).toHaveText('Past 28 days');
+  await expect(lats.first()).toBeAttached();
+  await expect(page.locator('.missed')).not.toContainText('Back,');
+});

@@ -165,5 +165,6 @@ textarea { padding: 11px 12px; resize: none; field-sizing: content; display: blo
 
 .menu .scroll > p { margin-bottom: 8px; }
 .menu-buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 10px 0; }
+.menu .modes { margin-bottom: 8px; }
 .menu-status { font-weight: 600; }
 .menu a { color: inherit; }

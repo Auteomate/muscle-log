@@ -55,6 +55,7 @@ test('works offline', async ({ page, site }) => {
   site.stop();
   await expect(fetch(site.url)).rejects.toThrow();
   await page.reload();
+  await page.getByRole('button', { name: 'Glass' }).click();
   await expect(page.locator('.body-pane canvas')).toBeVisible();
   await logPullups(page);
   await page.reload();
@@ -67,6 +68,7 @@ test('makes no outside requests', async ({ page, context }) => {
   const asked: string[] = [];
   context.on('request', (r) => asked.push(r.url()));
   await start(page);
+  await page.getByRole('button', { name: 'Glass' }).click();
   await expect(page.locator('.body-pane canvas')).toBeVisible();
   await saved(page);
   await logPullups(page);

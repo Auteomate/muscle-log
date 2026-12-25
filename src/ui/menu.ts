@@ -1,8 +1,9 @@
 import { makeBackup, parseBackup } from '../domain/backup';
 import { dayOf, plainDate } from '../domain/dates';
+import { FADES, type FadeDays } from '../domain/lighting';
 import type { App } from './app';
 import { ask } from './dialog';
-import { h } from './dom';
+import { choice, h } from './dom';
 
 const LICENCE = 'https://creativecommons.org/licenses/by-sa/4.0/';
 const workouts = (n: number) => `${n} workout${n === 1 ? '' : 's'}`;
@@ -17,6 +18,19 @@ export function openMenu(app: App, root: HTMLElement): void {
     const at = app.data.settings.lastBackupAt;
     last.textContent = at === null ? 'Never downloaded' : `Last downloaded ${plainDate(dayOf(at))}`;
   };
+
+  const fadeMessage = h('p', { class: 'message', role: 'status' });
+  const fades = choice('Colours fade over', 'modes', FADES.map((d) => [String(d), `${d} days`] as const), async (d) => {
+    fadeMessage.textContent = '';
+    try {
+      await app.saveSettings({ fadeDays: Number(d) as FadeDays });
+      fades.set(d);
+    } catch (error) {
+      console.error(error);
+      fadeMessage.textContent = 'Not saved. Your phone may be out of space.';
+    }
+  });
+  fades.set(String(app.data.settings.fadeDays));
 
   async function download() {
     const now = Date.now();
@@ -65,6 +79,9 @@ export function openMenu(app: App, root: HTMLElement): void {
     h('header', { class: 'layer-top' }, h('h2', {}, 'Menu'),
       h('button', { type: 'button', class: 'quiet', onclick: () => close() }, 'Close')),
     h('div', { class: 'scroll' },
+      h('h3', { class: 'panel-heading' }, 'Colours fade over'),
+      fades.el, fadeMessage,
+      h('p', { class: 'soft' }, 'The list of muscles you haven’t worked covers the same days.'),
       h('h3', { class: 'panel-heading' }, 'Backup'),
       h('p', {}, 'Your workouts are only on this phone. Download a backup now and then, and keep it somewhere else.'),
       h('div', { class: 'menu-buttons' },

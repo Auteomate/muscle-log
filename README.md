@@ -3,10 +3,10 @@
 A workout log that opens on a see-through human body and lights up the muscles you used.
 
 - Log sets, stretches and cardio, starting from what you did last time.
-- See the past 7 days at a glance, with the muscle groups you haven't worked.
+- See the past 7, 14 or 28 days at a glance, with the muscle groups you haven't worked.
 - Step back through earlier sessions, each with the muscles it used.
 - Tap a muscle to see exercises for it.
-- Turn between a 3D Glass body and a Flat one, and zoom in on either.
+- Switch between a Flat body and a 3D Glass one, and zoom in on either.
 
 It works in the browser at https://auteomate.github.io/muscle-log/. On Android, open that in Chrome and choose **Add to Home screen**. After the first visit it works without a connection.
 

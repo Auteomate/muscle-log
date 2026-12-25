@@ -1,11 +1,11 @@
 import { expect, test } from 'vitest';
 import { makeCatalog } from '../../src/domain/exercises';
-import { lightWeek, lightWorkout, missedGroups, shownStrength } from '../../src/domain/lighting';
+import { lightRecent, lightWorkout, missedGroups, shownStrength } from '../../src/domain/lighting';
 import type { Workout } from '../../src/domain/types';
 import { entry, w } from './build';
 
 const c = makeCatalog([], []);
-const week = (...ws: Workout[]) => lightWeek(ws, '2026-12-25', 'trained', c);
+const week = (...ws: Workout[]) => lightRecent(ws, '2026-12-25', 7, 'trained', c);
 
 test('bench press today', () => {
   const l = week(w('2026-12-25', 'Dumbbell_Bench_Press'));
@@ -17,6 +17,13 @@ test('fades evenly and is gone on day 7', () => {
   expect(week(w('2026-12-22', 'Dumbbell_Bench_Press')).get('mid-chest')!.level).toBeCloseTo(4 / 7);
   expect(week(w('2026-12-19', 'Dumbbell_Bench_Press')).get('mid-chest')!.level).toBeCloseTo(1 / 7);
   expect(week(w('2026-12-18', 'Dumbbell_Bench_Press')).size).toBe(0);
+});
+
+test.each([[14, '2026-12-12', '2026-12-11'], [28, '2026-11-28', '2026-11-27']] as const)('can fade over %i days instead', (days, last, gone) => {
+  const level = (day: string) => lightRecent([w(day, 'Dumbbell_Bench_Press')], '2026-12-25', days, 'trained', c).get('mid-chest')?.level;
+  expect(level('2026-12-18')).toBeCloseTo(1 - 7 / days);
+  expect(level(last)).toBeCloseTo(1 / days);
+  expect(level(gone)).toBeUndefined();
 });
 
 test('old main work beats helping today', () =>
@@ -36,11 +43,11 @@ test('cardio only helps', () => {
 test('stretches never count as training', () => {
   const s = w('2026-12-25', 'Hamstring_Stretch');
   expect(week(s).size).toBe(0);
-  expect(lightWeek([s], '2026-12-25', 'stretched', c).get('biceps-femoris')!.part).toBe('main');
+  expect(lightRecent([s], '2026-12-25', 7, 'stretched', c).get('biceps-femoris')!.part).toBe('main');
 });
 
 test('training never counts as stretching', () =>
-  expect(lightWeek([w('2026-12-25', 'Pullups')], '2026-12-25', 'stretched', c).size).toBe(0));
+  expect(lightRecent([w('2026-12-25', 'Pullups')], '2026-12-25', 7, 'stretched', c).size).toBe(0));
 
 test('a workout dated tomorrow counts as today', () =>
   expect(week(w('2026-12-26', 'Pullups')).get('latissimus-dorsi')!.level).toBe(1));
