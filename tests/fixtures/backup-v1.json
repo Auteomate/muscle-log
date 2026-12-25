@@ -1,0 +1,30 @@
+{
+  "app": "muscle-log",
+  "version": 1,
+  "exportedAt": "2026-12-25T10:00:00.000Z",
+  "workouts": [
+    {
+      "day": "2026-12-25",
+      "entries": [
+        {
+          "id": "a1", "exerciseId": "Dumbbell_Bench_Press", "name": "Dumbbell Bench Press", "type": "weight",
+          "sets": [
+            { "weightKg": 22.5, "reps": 10, "savedAt": 1798196400000, "live": true },
+            { "weightKg": 22.5, "reps": 9, "savedAt": 1798196520000, "live": true }
+          ],
+          "note": "Felt strong 💪 <b>not bold</b>"
+        },
+        { "id": "a2", "exerciseId": "Pullups", "name": "Pullups", "type": "reps", "sets": [{ "reps": 8, "savedAt": 1798196700000, "live": true }], "note": "" }
+      ]
+    },
+    {
+      "day": "2026-12-20",
+      "entries": [
+        { "id": "b1", "exerciseId": "custom:1", "name": "Band press", "type": "reps", "sets": [{ "weightKg": 5, "reps": 12, "savedAt": 1798196800000, "live": false }], "note": "" },
+        { "id": "b2", "exerciseId": "Hamstring_Stretch", "name": "Hamstring Stretch", "type": "time", "sets": [{ "seconds": 30, "savedAt": 1798196900000, "live": false }], "note": "" }
+      ]
+    }
+  ],
+  "custom": [{ "id": "custom:1", "name": "Band press", "kind": "strength", "equipment": null, "muscles": { "mid-chest": 1, "triceps-long-head": 0.6 } }],
+  "corrections": [{ "exerciseId": "Pullups", "muscles": { "latissimus-dorsi": 1, "rear-deltoid": 0.6 } }]
+}
