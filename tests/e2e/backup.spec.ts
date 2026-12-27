@@ -81,3 +81,24 @@ test('an empty phone restores without asking', async ({ page }) => {
   await expect(page.locator('.menu')).toContainText('Restored 2 workouts.');
   await expect(page.getByRole('dialog')).toHaveCount(0);
 });
+
+test('a backup that came through another app can be chosen and restored', async ({ page }) => {
+  await start(page);
+  await openMenu(page);
+  // Android hides files whose type isn't asked for, and labels a .json from WhatsApp as something else.
+  await expect(page.locator('input[type=file]')).not.toHaveAttribute('accept');
+  await page.locator('input[type=file]').setInputFiles({
+    name: 'DOC-20261227-WA0001', mimeType: 'application/octet-stream', buffer: Buffer.from(`\uFEFF${sample}`),
+  });
+  await expect(page.locator('.menu')).toContainText('Restored 2 workouts.');
+});
+
+test('a photo chosen by mistake is turned down, and changes nothing', async ({ page }) => {
+  await seed(page, { workouts: [day('2026-12-24', bench())] });
+  await openMenu(page);
+  await page.locator('input[type=file]').setInputFiles({ name: 'IMG.jpg', mimeType: 'image/jpeg', buffer: fs.readFileSync('public/icons/icon-512.png') });
+  await expect(page.locator('.menu-status')).toHaveText("This isn't a Muscle log backup.");
+  await page.goBack();
+  await page.getByRole('button', { name: 'Earlier session' }).click();
+  await expect(page.locator('h1')).toHaveText('Thursday 24 December');
+});

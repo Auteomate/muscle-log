@@ -5,6 +5,8 @@ import type { App } from './app';
 import { ask } from './dialog';
 import { choice, h } from './dom';
 
+/** Far more than a lifetime of workouts. Reading a long video into memory could crash the app. */
+const MAX_BYTES = 50_000_000;
 const LICENCE = 'https://creativecommons.org/licenses/by-sa/4.0/';
 const workouts = (n: number) => `${n} workout${n === 1 ? '' : 's'}`;
 
@@ -12,7 +14,9 @@ const workouts = (n: number) => `${n} workout${n === 1 ? '' : 's'}`;
 export function openMenu(app: App, root: HTMLElement): void {
   const last = h('p', { class: 'soft' });
   const status = h('p', { class: 'menu-status', role: 'status' });
-  const picker = h('input', { type: 'file', accept: 'application/json,.json', hidden: true, onchange: () => void upload() });
+  // Asking only for .json files hides real backups on Android: one that came through WhatsApp, say, is labelled as
+  // another type. So every file can be chosen, and parseBackup turns away the wrong ones.
+  const picker = h('input', { type: 'file', hidden: true, onchange: () => void upload() });
 
   const showLast = () => {
     const at = app.data.settings.lastBackupAt;
@@ -61,6 +65,7 @@ export function openMenu(app: App, root: HTMLElement): void {
     if (!file) return;
     status.textContent = '';
     try {
+      if (file.size > MAX_BYTES) { status.textContent = "This isn't a Muscle log backup."; return; }
       const parsed = parseBackup(await file.text());
       if (!parsed.ok) { status.textContent = parsed.message; return; }
       const { summary, snapshot } = parsed;

@@ -81,9 +81,12 @@ function readCorrection(v: unknown): Correction {
 /** Checks a whole file before anything is replaced. Never throws. */
 export function parseBackup(source: string): Parsed {
   const damaged: Parsed = { ok: false, message: 'This file is damaged or incomplete.' };
+  const notOurs: Parsed = { ok: false, message: "This isn't a Muscle log backup." };
+  // An empty file is a copy that never finished. Anything else that doesn't begin like a backup is some other file.
+  if (!/^\s*(\{|$)/.test(source)) return notOurs;
   let file: unknown;
   try { file = JSON.parse(source); } catch { return damaged; }
-  if (!isObj(file) || file.app !== APP) return { ok: false, message: "This isn't a Muscle log backup." };
+  if (!isObj(file) || file.app !== APP) return notOurs;
   if (typeof file.version === 'number' && file.version > VERSION) {
     return { ok: false, message: 'This backup is from a newer version of the app. Update the app, then try again.' };
   }

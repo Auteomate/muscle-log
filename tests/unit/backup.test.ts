@@ -69,3 +69,10 @@ test('reads the committed v1 sample', () => {
     expect(parsed.snapshot.custom[0].muscles).toEqual({ 'mid-chest': 1, 'triceps-long-head': 0.6 });
   }
 });
+
+test('a file that was never a backup is told apart from a damaged one', () => {
+  const not = { ok: false, message: "This isn't a Muscle log backup." };
+  const damaged = { ok: false, message: 'This file is damaged or incomplete.' };
+  for (const text of ['\u0089PNG\r\n', 'Shopping: eggs', '[1, 2]']) expect(parseBackup(text)).toEqual(not);
+  for (const text of ['', '{"app": "muscle-log", "work']) expect(parseBackup(text)).toEqual(damaged);
+});
