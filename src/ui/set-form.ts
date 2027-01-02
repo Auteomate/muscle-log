@@ -60,7 +60,7 @@ export function setForm(o: {
     const sec = stepper({ label: 'Seconds', name: 'Seconds', value: shown(total && total % 60), step: 5, min: 0, less: 'Fewer seconds', more: 'More seconds' });
     text.seconds = () => {
       const [m, s] = [min, sec].map((f) => (f.input.value.trim() ? parseNumber(f.input.value) : 0));
-      return m === null || s === null ? '' : String(m * 60 + s);
+      return m === null || s === null ? '' : String(Math.round(m * 60 + s));
     };
     fields.push(min.el, sec.el);
   } else {
