@@ -109,7 +109,7 @@ Teo hasn’t seen this screen yet, so all of it is my call. The body stays visib
 
 5.  **Done** returns to the body screen.
 
-- **What a set records:** weight and reps, or a time for holds and cardio. Bodyweight moves start with reps alone, and weight can be added for moves like a weighted pull-up. Each exercise starts with a sensible type, and Teo can switch it. Weight is in kilograms, in steps of 0.5.
+- **What a set records:** weight and reps, or a time for holds and cardio. Bodyweight moves start with reps alone, and weight can be added for moves like a weighted pull-up. Each exercise starts with a sensible type, and Teo can switch it. Weight is in kilograms, rounded to the nearest 0.05 so that 1.25 kg plates are exact. The − and + buttons change it by 0.5.
 
 - **Notes:** each exercise in a workout can have a short free-text note.
 

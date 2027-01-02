@@ -11,7 +11,8 @@ function stepper(o: { label: string; name: string; value: string; step: number; 
   }) as HTMLInputElement;
   const by = (sign: number) => () => {
     const n = parseNumber(input.value);
-    input.value = String(n === null ? Math.max(o.min, o.step) : Math.max(o.min, n + sign * o.step));
+    const next = n === null ? o.step : n + sign * o.step;
+    input.value = String(Number(Math.max(o.min, next).toFixed(2))); // 0.6 - 0.5 isn't exactly 0.1
     input.dispatchEvent(new Event('input', { bubbles: true }));
   };
   const button = (text: string, label: string, sign: number) => h('button', { type: 'button', 'aria-label': label, onclick: by(sign) }, text);
