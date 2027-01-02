@@ -354,3 +354,17 @@ test('logging fits a small phone', async ({ page }) => {
   await expect(save(page)).toBeInViewport({ ratio: 1 }); // the next set never slips out of sight
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
 });
+
+test('a small plate is kept exactly, and the buttons show a clean number', async ({ page }) => {
+  await seed(page);
+  await page.getByRole('button', { name: 'Log a workout' }).click();
+  await page.getByLabel('Search exercises').fill('dumbbell bench press');
+  await page.locator('.picker').getByRole('button', { name: /^Dumbbell Bench Press/ }).first().click();
+  await weight(page).fill('0.6');
+  await page.getByRole('button', { name: 'Less weight' }).click();
+  await expect(weight(page)).toHaveValue('0.1');
+  await weight(page).fill('1.25');
+  await page.getByLabel('Reps', { exact: true }).fill('10');
+  await page.getByRole('button', { name: 'Save set 1' }).click();
+  await expect(page.locator('.saved-set')).toContainText('1.25 kg × 10');
+});

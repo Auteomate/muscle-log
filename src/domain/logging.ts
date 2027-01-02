@@ -68,7 +68,8 @@ const count = (text: string) => {
   const n = parseNumber(text);
   return n !== null && Number.isInteger(n) && n >= 1 ? n : null;
 };
-const toHalfKg = (kg: number) => Math.round(kg * 2) / 2;
+/** To the nearest 0.05 kg, which keeps small plates such as 1.25 kg exact. */
+const roundKg = (kg: number) => Math.round(kg * 20) / 20;
 
 export type SetAmounts = Omit<SetEntry, 'savedAt' | 'live'>;
 
@@ -80,14 +81,15 @@ export function checkSet(
   if (type === 'weight') {
     const reps = count(v.reps);
     if (weight === null || reps === null) return { ok: false, message: 'Enter the weight and reps.' };
-    return { ok: true, set: { weightKg: toHalfKg(weight), reps } };
+    return { ok: true, set: { weightKg: roundKg(weight), reps } };
   }
   const n = count(type === 'reps' ? v.reps : v.seconds);
   if (n === null) return { ok: false, message: type === 'reps' ? 'Enter the reps.' : 'Enter the time in seconds.' };
   if (weight === null && v.weight.trim()) {
     return { ok: false, message: 'Enter the added weight as a number, or leave it empty.' };
   }
-  return { ok: true, set: { ...(weight && { weightKg: toHalfKg(weight) }), ...(type === 'reps' ? { reps: n } : { seconds: n }) } };
+  const added = roundKg(weight ?? 0); // rounded first, so a tiny weight counts as none
+  return { ok: true, set: { ...(added > 0 && { weightKg: added }), ...(type === 'reps' ? { reps: n } : { seconds: n }) } };
 }
 
 /** One set on its own, such as '22 kg × 10', '8 reps' or '30 sec'. */

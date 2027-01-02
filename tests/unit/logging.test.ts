@@ -34,7 +34,12 @@ test.each([
 ])('%j is read as %s', (text, n) => expect(parseNumber(text)).toBe(n));
 
 const v = (weight: string, reps: string, seconds = '') => ({ weight, reps, seconds });
-test('22.3 kg rounds to 22.5', () => expect(checkSet('weight', v('22.3', '10'))).toEqual({ ok: true, set: { weightKg: 22.5, reps: 10 } }));
+test.each([['1.25', 1.25], ['22.3', 22.3], ['22.33', 22.35]])('%s kg is saved as %s', (typed, weightKg) =>
+  expect(checkSet('weight', v(typed, '10'))).toEqual({ ok: true, set: { weightKg, reps: 10 } }));
+test.each(['0', '0.02'])('%s kg of added weight is none', (typed) =>
+  expect(checkSet('reps', v(typed, '8'))).toEqual({ ok: true, set: { reps: 8 } }));
+test('the smallest added weight is 0.05 kg', () =>
+  expect(checkSet('reps', v('0.03', '8'))).toEqual({ ok: true, set: { weightKg: 0.05, reps: 8 } }));
 test('a set with no reps is refused', () => {
   expect(checkSet('weight', v('22', ''))).toEqual({ ok: false, message: 'Enter the weight and reps.' });
   expect(checkSet('weight', v('', '10'))).toEqual({ ok: false, message: 'Enter the weight and reps.' });
