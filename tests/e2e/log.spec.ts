@@ -184,7 +184,7 @@ test('part of a minute can be typed', async ({ page }) => {
   await page.getByLabel('Minutes', { exact: true }).fill('4.1');
   await page.getByLabel('Seconds', { exact: true }).fill('');
   await save(page).click();
-  await expect(page.locator('.saved-set')).toHaveCount(2);
+  await expect(page.locator('.saved-set').nth(1)).toContainText('4 min 6 sec');
 });
 
 test('notes are kept, even when the screen closes straight after typing', async ({ page }) => {
